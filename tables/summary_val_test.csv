@@ -1,0 +1,4 @@
+level,val_accuracy,test_accuracy,val_macro_f1,test_macro_f1
+binary,0.9971,0.9969,0.9685,0.9675
+y8,0.9959,0.9959,0.8825,0.8757
+y34,0.9948,0.9948,0.8839,0.8799
