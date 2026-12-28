@@ -112,7 +112,7 @@ section[data-testid="stSidebar"] > div {{ width: 220px !important; }}
 .stat .v {{ font-family: Consolas, 'Courier New', monospace; font-size: 1.85rem; font-weight: 700; line-height: 1.25; }}
 .stat .s {{ color: {MUTED}; font-size: .72rem; }}
 .ptitle {{ font-size: 1.0rem; font-weight: 700; white-space: nowrap; margin: 0; }}
-.pdesc {{ color: {MUTED}; font-size: .74rem; line-height: 1.35; margin: 0; }}
+.pdesc {{ color: {MUTED}; font-size: .74rem; line-height: 1.35; margin: 0 0 6px 0; }}
 .counter {{ font-family: Consolas, 'Courier New', monospace; font-size: .8rem; margin: 6px 0 2px 0; }}
 [data-testid="stHeading"] h3 {{ font-size: 1.0rem !important; font-weight: 700; padding: 0; }}
 
@@ -137,6 +137,11 @@ table.rt tr.benign td {{ color: #65dfa0; }}
 .badge {{ padding: 3px 12px; border-radius: 6px; font-weight: 700; font-size: .95rem; }}
 .b-ok  {{ background: #142b20; color: #65dfa0; }}
 .b-att {{ background: #351a24; color: #ff8197; }}
+/* ---- single flow ---- */
+[data-testid="stTextInput"] label p {{ font-family: Consolas, 'Courier New', monospace; font-size: .8rem; }}
+[data-testid="stTextInput"] input {{ background: {PANEL2}; border-color: {LINE}; }}
+.bar {{ height: 8px; background: {PANEL2}; border-radius: 4px; margin-top: 6px; }}
+.bar > div {{ height: 8px; border-radius: 4px; }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -407,62 +412,79 @@ def load_random_flow():
         st.session_state[f"inp_{f}"] = f"{float(row[f]):.6g}"
 
 
-def reset_flow():
-    s = get_store()
-    st.session_state["loaded"] = None
-    for f in s["feat"]:
-        st.session_state[f"inp_{f}"] = f"{s['median'][f]:.6g}"
-
-
-def page_single(level):
+def predict_single(level):
+    """Same as the desktop 'Predict' button: read the fields, classify, keep the result."""
     s = get_store()
     m = s["metrics"][level]
     classes, feat = m["classes"], s["feat"]
     shown = list(m["importance"].keys())[:8]
     loaded = st.session_state.get("loaded")
-
-    form, result = st.columns([3, 2])
-    with form:
-        st.subheader("Flow features")
-        st.caption("The 8 most important features of the selected model are editable. The other features keep "
-                   "the values of the loaded flow (or the median of the test sample).")
-        grid = st.columns(2)
-        for i, f in enumerate(shown):
-            grid[i % 2].text_input(f, key=f"inp_{f}")
-        b1, b2 = st.columns(2)
-        b1.button("Random flow from test", on_click=load_random_flow, width="stretch")
-        b2.button("Reset to median", on_click=reset_flow, width="stretch")
-
-    base = pd.Series({f: float(loaded[f]) for f in feat}) if loaded else s["median"].copy()
-    vec, error = base.copy(), None
-    for f in shown:
-        try:
+    vec = pd.Series({f: float(loaded[f]) for f in feat}) if loaded else s["median"].copy()
+    try:
+        for f in shown:
             value = float(st.session_state[f"inp_{f}"])
             if not np.isfinite(value):
                 raise ValueError
             vec[f] = value
-        except ValueError:
-            error = f"“{f}” must contain a valid number."
+    except ValueError:
+        st.session_state["single_res"] = {"level": level, "error": "Every field must contain a valid number."}
+        return
+    ids, conf = predict(level, pd.DataFrame([vec.values], columns=feat))
+    name = classes[int(ids[0])]
+    st.session_state["single_res"] = {"level": level, "name": name, "benign": is_benign(name),
+                                      "conf": float(conf[0])}
 
-    with result:
-        st.subheader("Prediction result")
-        if error:
-            st.error(error)
-        else:
-            ids, conf = predict(level, pd.DataFrame([vec.values], columns=feat))
-            name = classes[int(ids[0])]
-            benign = is_benign(name)
-            st.markdown(f"<div class='pred'>{name}</div>"
-                        f"<span class='badge {'b-ok' if benign else 'b-att'}'>{'Benign' if benign else 'Attack'}</span>",
+
+def random_single(level):
+    load_random_flow()
+    predict_single(level)
+
+
+def page_single(level):
+    s = get_store()
+    m = s["metrics"][level]
+    classes = m["classes"]
+    shown = list(m["importance"].keys())[:8]
+    loaded = st.session_state.get("loaded")
+    res = st.session_state.get("single_res")
+    if res and res.get("level") != level:   # the desktop app clears the result when the level changes
+        res = None
+
+    form, result = st.columns([3, 2])
+    with form, st.container(border=True, height=520):
+        st.markdown('<div class="ptitle">Flow features</div>', unsafe_allow_html=True)
+        st.markdown('<div class="pdesc">The most important features of the selected model are editable. '
+                    'The other features keep the values of the loaded flow.</div>', unsafe_allow_html=True)
+        grid = st.columns(2)
+        for i, f in enumerate(shown):
+            grid[i % 2].text_input(f, key=f"inp_{f}")
+        b1, b2, _ = st.columns([2, 1.2, 2])
+        b1.button("Random flow from test", on_click=random_single, args=(level,), width="stretch")
+        b2.button("Predict", on_click=predict_single, args=(level,), type="primary", width="stretch")
+
+    with result, st.container(border=True, height=520):
+        st.markdown('<div class="ptitle">Prediction result</div>', unsafe_allow_html=True)
+        if res and "error" in res:
+            st.error(res["error"])
+            res = None
+        name = res["name"] if res else "-"
+        st.markdown(f"<div class='pred' style='margin-top:18px'>{name}</div>", unsafe_allow_html=True)
+        if res:
+            benign, conf = res["benign"], res["conf"]
+            st.markdown(f"<span class='badge {'b-ok' if benign else 'b-att'}'>{'Benign' if benign else 'Attack'}</span>",
                         unsafe_allow_html=True)
-            st.progress(float(conf[0]), text=f"Confidence (leaf purity): {conf[0] * 100:.1f}%")
-            st.caption("Leaf purity is the share of training flows in the same leaf that have the predicted class. "
-                       "It is not the probability that the prediction is correct.")
+            st.markdown(f"<div class='pdesc' style='margin-top:18px;font-size:.9rem'>"
+                        f"Confidence (leaf purity): {conf * 100:.1f}%</div>"
+                        f"<div class='bar'><div style='width:{conf * 100:.1f}%;background:{GREEN if benign else RED}'></div></div>",
+                        unsafe_allow_html=True)
         if loaded:
             true_name = classes[int(loaded[LABEL_COL[level]])]
-            st.write(f"True label of the loaded flow: **{true_name}** (before any edit)")
+            st.markdown(f"<div class='pdesc' style='margin-top:18px;font-size:.9rem'>"
+                        f"True label of the loaded flow: {true_name}<br>(before any edit)</div>",
+                        unsafe_allow_html=True)
         else:
-            st.write("Load a random flow to compare with its true label.")
+            st.markdown("<div class='pdesc' style='margin-top:18px;font-size:.9rem'>"
+                        "Load a random flow to compare with its true label.</div>", unsafe_allow_html=True)
 
 
 # ---------------------------------------------------------- Model performance
