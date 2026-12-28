@@ -60,6 +60,9 @@ st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
 html, body, [class*="st-"], .stApp, button, input {{ font-family: 'Roboto', 'Segoe UI', sans-serif; }}
+/* keep Streamlit's icon font (otherwise icons show as the words 'upload', 'arrow_drop_down'...) */
+[data-testid="stIconMaterial"], [data-testid="stIconMaterial"] *, span[class*="material" i] {{
+    font-family: 'Material Symbols Rounded', 'Material Symbols Outlined', 'Material Icons' !important; }}
 
 /* ---- chrome removed: look like a desktop window ---- */
 header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"],
