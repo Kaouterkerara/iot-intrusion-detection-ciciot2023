@@ -12,6 +12,7 @@ Needs       :  the folder  app_data/  next to this file, containing
 import copy
 import json
 import re
+import time
 from pathlib import Path
 
 import joblib
@@ -31,7 +32,7 @@ BG, PANEL, PANEL2, LINE = "#0b0b0f", "#15151c", "#1c1c24", "#2a2a33"
 TEXT, MUTED = "#f6f5f8", "#acaab7"
 RED, RED_DK, GREEN = "#ff4d70", "#be123c", "#38d58a"
 
-LEVELS = {"Binary (2 classes)": "binary", "8 families": "y8", "34 classes": "y34"}
+LEVELS = {"Binary (2)": "binary", "8 families": "y8", "34 classes": "y34"}
 LABEL_COL = {"binary": "ybin", "y8": "y8", "y34": "y34"}
 PAGES = ["Dashboard", "Analyze Traffic", "Single Flow Check",
          "Model Performance", "Decision Tree View", "About Dataset"]
@@ -65,6 +66,39 @@ st.markdown(f"""
 .badge {{ padding: 3px 12px; border-radius: 6px; font-weight: 700; font-size: .95rem; }}
 .b-ok  {{ background: #142b20; color: #65dfa0; }}
 .b-att {{ background: #351a24; color: #ff8197; }}
+
+/* ---- desktop look: sidebar ---- */
+[data-testid="stSidebar"] {{ background: #101015; }}
+[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {{ display: none; }}
+.brand {{ font-size: 1.65rem; font-weight: 700; margin: 6px 0 0 6px; line-height: 1.1; }}
+.brand-sub {{ font-family: Consolas, 'Courier New', monospace; font-size: .68rem;
+             color: {MUTED}; letter-spacing: .04em; margin: 2px 0 22px 6px; }}
+[data-testid="stSidebar"] [role="radiogroup"] {{ gap: 4px; }}
+[data-testid="stSidebar"] [role="radiogroup"] label {{
+    padding: 9px 12px; border-radius: 8px; width: 100%; cursor: pointer; color: {MUTED}; }}
+[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {{ display: none; }}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {{ background: {PANEL2}; }}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
+    background: #321b26; color: #ff8ca3; }}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p {{ color: #ff8ca3; }}
+
+/* ---- panels (cards) ---- */
+[data-testid="stVerticalBlockBorderWrapper"] {{
+    background: {PANEL}; border: 1px solid {LINE}; border-radius: 12px; }}
+
+/* ---- stat cards ---- */
+.stat {{ background: {PANEL}; border: 1px solid {LINE}; border-radius: 12px; padding: 12px 16px; }}
+.stat .t {{ color: {MUTED}; font-size: .8rem; }}
+.stat .v {{ font-family: Consolas, 'Courier New', monospace; font-size: 1.9rem; font-weight: 700; }}
+.stat .s {{ color: {MUTED}; font-size: .75rem; }}
+.page-title {{ font-size: 1.9rem; font-weight: 700; margin: 0; line-height: 1.6; }}
+.lvl-label {{ color: {MUTED}; text-align: right; padding-top: 10px; font-size: .9rem; }}
+
+/* ---- segmented control (classification level) ---- */
+[data-testid="stSegmentedControl"] button[aria-checked="true"],
+[data-testid="stSegmentedControl"] [data-testid="stBaseButton-segmented_controlActive"] {{
+    background: {RED_DK}; color: #fff; border-color: {RED_DK}; }}
+.block-container {{ padding-top: 2rem; }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -82,6 +116,12 @@ def short(text, n=22):
 def norm(col):
     """Normalise a column name so 'Tot sum', 'tot_sum' and 'TotSum' match."""
     return re.sub(r"[\s_]+", "", str(col)).lower()
+
+
+def stat_card(title, value, sub="", color=TEXT):
+    st.markdown(f'<div class="stat"><div class="t">{title}</div>'
+                f'<div class="v" style="color:{color}">{value}</div>'
+                f'<div class="s">{sub}</div></div>', unsafe_allow_html=True)
 
 
 def new_fig(figsize):
@@ -151,6 +191,7 @@ def example_csv():
 
 # ------------------------------------------------------------------ Dashboard
 def reset_replay(level=None):
+    st.session_state["auto"] = False
     st.session_state["replay"] = {"rows": [], "pos": 0, "n": 0, "attacks": 0, "correct": 0}
     if level is not None:
         st.session_state["replay_level"] = level
@@ -169,10 +210,11 @@ def replay_step(level, k):
         rp["n"] += 1
         rp["attacks"] += int(not benign)
         rp["correct"] += int(p == t)
-        rp["rows"].insert(0, {"Flow": f"#{i}", "True": short(classes[t], 24),
-                              "Predicted": short(classes[p], 24),
+        rp["rows"].insert(0, {"Time (sim.)": time.strftime("%H:%M:%S"), "Flow": f"#{i}",
+                              "True": short(classes[t], 18),
+                              "Predicted": short(classes[p], 18),
                               "Conf.": f"{conf[i] * 100:.0f}%",
-                              "Status": "🟢 Benign" if benign else "🔴 Attack"})
+                              "Status": "Benign" if benign else "Attack"})
         rp["pos"] += 1
     rp["rows"] = rp["rows"][:60]
 
@@ -182,14 +224,18 @@ def _replay_body(level):
         replay_step(level, 1)
     rp = st.session_state["replay"]
     if rp["n"]:
-        st.caption(f"Processed {rp['n']:,} · attacks {rp['attacks']:,} "
-                   f"({100 * rp['attacks'] / rp['n']:.1f}%) · correct {100 * rp['correct'] / rp['n']:.1f}%")
-        st.dataframe(pd.DataFrame(rp["rows"]), hide_index=True, width="stretch", height=380)
+        st.code(f"Processed {rp['n']:,}   Attacks {rp['attacks']:,} "
+                f"({100 * rp['attacks'] / rp['n']:.1f}%)   Correct {100 * rp['correct'] / rp['n']:.1f}%",
+                language=None)
+        df = pd.DataFrame(rp["rows"])
+        styled = df.style.map(lambda v: f"color: {GREEN}" if v == "Benign" else (f"color: {RED}" if v == "Attack" else ""),
+                              subset=["Status"])
+        st.dataframe(styled, hide_index=True, width="stretch", height=380)
     else:
-        st.caption("Press “Replay 10 flows” or switch on “Auto replay”.")
+        st.code("Press Start to replay flows.", language=None)
 
 
-replay_live = st.fragment(run_every=0.6)(_replay_body)
+replay_live = st.fragment(run_every=0.5)(_replay_body)
 replay_static = st.fragment(_replay_body)
 
 
@@ -202,13 +248,17 @@ def page_dashboard(level):
     att = int((~np.isin(true, benign_ids)).sum())
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Test accuracy", f"{m['test']['accuracy'] * 100:.2f}%")
-    c2.metric("Test macro-F1", f"{m['test']['macro_f1'] * 100:.2f}%")
-    c3.metric("Flows in test sample", f"{len(true):,}")
-    c4.metric("Attacks in sample", f"{att:,}", f"{100 * att / len(true):.1f}% of the sample", delta_color="off")
+    with c1:
+        stat_card("Test accuracy", f"{m['test']['accuracy'] * 100:.2f}%", "final evaluation on test")
+    with c2:
+        stat_card("Test macro-F1", f"{m['test']['macro_f1'] * 100:.2f}%", "macro average", GREEN)
+    with c3:
+        stat_card("Flows in test sample", f"{len(true):,}", "random sample of test")
+    with c4:
+        stat_card("Attacks in sample", f"{att:,}", f"{100 * att / len(true):.1f}% of the sample", RED)
 
     left, right = st.columns(2)
-    with left:
+    with left, st.container(border=True):
         st.subheader("Class distribution (test sample)")
         counts = np.bincount(true, minlength=len(classes))
         order = np.argsort(counts)
@@ -220,14 +270,16 @@ def page_dashboard(level):
         ax.set_xlabel("flows (log scale)", color=MUTED, fontsize=8)
         ax.tick_params(axis="y", labelsize=8 if len(classes) < 12 else 6)
         show_fig(fig)
-    with right:
-        st.subheader("Live replay (simulation)")
+    with right, st.container(border=True):
+        h1, h2, h3 = st.columns([5, 2, 2])
+        h1.subheader("Live replay (simulation)")
+        running = st.session_state.get("auto", False)
+        if h2.button("Pause" if running else "Start", type="primary", width="stretch"):
+            st.session_state["auto"] = not running
+            st.rerun()
+        h3.button("Reset", on_click=reset_replay, args=(level,), width="stretch")
         st.caption("Flows from the test sample are replayed one by one and classified by the model. "
                    "The dataset has no timestamps or IP addresses, so this is a simulation.")
-        b1, b2, b3 = st.columns([2, 2, 2])
-        b1.button("Replay 10 flows", on_click=replay_step, args=(level, 10), width="stretch")
-        b2.button("Reset", on_click=reset_replay, args=(level,), width="stretch")
-        b3.toggle("Auto replay", key="auto")
         (replay_live if st.session_state.get("auto", False) else replay_static)(level)
 
 
@@ -544,19 +596,22 @@ def main():
         st.stop()
 
     with st.sidebar:
-        st.markdown("### 🛡️ IoT Guard")
-        st.caption("Intrusion detection · Decision Tree")
+        st.markdown('<div class="brand">IoT Guard</div><div class="brand-sub">INTRUSION DETECTION</div>',
+                    unsafe_allow_html=True)
         page = st.radio("Page", PAGES, label_visibility="collapsed")
-        st.divider()
-        label = st.radio("Classification level", list(LEVELS), index=1)
+
+    t1, t2, t3 = st.columns([4, 2, 4], vertical_alignment="center")
+    t1.markdown(f'<div class="page-title">{page}</div>', unsafe_allow_html=True)
+    t2.markdown('<div class="lvl-label">Classification level:</div>', unsafe_allow_html=True)
+    with t3:
+        label = st.segmented_control("Classification level", list(LEVELS), default="8 families",
+                                     key="lvl", label_visibility="collapsed") or "8 families"
     level = LEVELS[label]
 
     if st.session_state.get("replay_level") != level or "replay" not in st.session_state:
-        st.session_state["auto"] = False
         reset_replay(level)
     init_inputs()
 
-    st.title(page)
     if page == "Dashboard":
         page_dashboard(level)
     elif page == "Analyze Traffic":
