@@ -58,47 +58,85 @@ EXPERIMENTS = pd.DataFrame({
 
 st.markdown(f"""
 <style>
-[data-testid="stMetric"] {{
-    background: {PANEL}; border: 1px solid {LINE}; border-radius: 12px; padding: 14px 16px;
-}}
-[data-testid="stSidebar"] {{ border-right: 1px solid {LINE}; }}
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+html, body, [class*="st-"], .stApp, button, input {{ font-family: 'Roboto', 'Segoe UI', sans-serif; }}
+
+/* ---- chrome removed: look like a desktop window ---- */
+header[data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"],
+[data-testid="stSidebarCollapseButton"], [data-testid="stSidebarHeader"],
+[data-testid="stSidebarResizeHandle"], footer {{ display: none !important; }}
+.stApp {{ background: {BG}; }}
+.block-container, [data-testid="stMainBlockContainer"] {{
+    max-width: 100% !important; padding: 18px 22px 12px 22px !important; }}
+[data-testid="stMain"] [data-testid="stVerticalBlock"] {{ gap: 12px; }}
+[data-testid="stHorizontalBlock"] {{ gap: 12px; }}
+
+/* ---- sidebar ---- */
+section[data-testid="stSidebar"] {{
+    width: 220px !important; min-width: 220px !important; max-width: 220px !important;
+    background: #101015; border-right: none; }}
+section[data-testid="stSidebar"] > div {{ width: 220px !important; }}
+[data-testid="stSidebarUserContent"] {{ padding: 0 12px !important; }}
+.brand {{ font-size: 1.65rem; font-weight: 700; margin: 22px 0 0 8px; line-height: 1.15; }}
+.brand-sub {{ font-family: Consolas, 'Courier New', monospace; font-size: .66rem;
+             color: {MUTED}; margin: 0 0 22px 8px; }}
+[data-testid="stSidebar"] [role="radiogroup"] {{ gap: 4px !important; width: 100%; }}
+[data-testid="stSidebar"] [data-testid="stRadio"], [data-testid="stSidebar"] [data-testid="stRadio"] > div {{ width: 100%; }}
+[data-testid="stSidebar"] label[data-testid="stRadioOption"] > div {{ width: 100%; }}
+[data-testid="stSidebar"] label[data-testid="stRadioOption"] {{
+    width: 100%; height: 40px; padding: 0 12px; border-radius: 8px; margin: 0;
+    display: flex; align-items: center; cursor: pointer; background: transparent; }}
+[data-testid="stSidebar"] label[data-testid="stRadioOption"] > div > div:first-child {{ display: none !important; }}
+[data-testid="stSidebar"] label[data-testid="stRadioOption"] p {{
+    color: {MUTED}; font-size: .93rem; margin: 0; white-space: nowrap; }}
+[data-testid="stSidebar"] label[data-testid="stRadioOption"]:hover {{ background: {PANEL2}; }}
+[data-testid="stSidebar"] label[data-testid="stRadioOption"][data-selected="true"] {{ background: #321b26; }}
+[data-testid="stSidebar"] label[data-testid="stRadioOption"][data-selected="true"] p {{ color: #ff8ca3; }}
+
+/* ---- title row + segmented level selector ---- */
+.page-title {{ font-size: 1.95rem; font-weight: 700; line-height: 1.2; margin: 0 0 10px 0; }}
+.lvl-label {{ color: {MUTED}; text-align: right; font-size: .9rem; }}
+.st-key-lvl {{ display: flex; justify-content: flex-end; }}
+.st-key-lvl [role="radiogroup"] {{ background: #3a3a40; border-radius: 8px; padding: 3px; gap: 0; border: none; }}
+.st-key-lvl button {{ background: transparent !important; border: none !important; color: #dcdce4;
+                     border-radius: 6px; padding: 4px 14px; }}
+.st-key-lvl button[aria-checked="true"], .st-key-lvl button[data-selected="true"] {{
+    background: {RED_DK} !important; color: #fff !important; }}
+
+/* ---- panels / stat cards ---- */
+[data-testid="stVerticalBlockBorderWrapper"] {{
+    background: {PANEL}; border: 1px solid {LINE} !important; border-radius: 12px; }}
+[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stVerticalBlock"] {{ gap: 8px; }}
+.stat {{ margin-bottom: 14px; background: {PANEL}; border: 1px solid {LINE}; border-radius: 12px; padding: 10px 16px 12px 16px; }}
+.stat .t {{ color: {MUTED}; font-size: .78rem; }}
+.stat .v {{ font-family: Consolas, 'Courier New', monospace; font-size: 1.85rem; font-weight: 700; line-height: 1.25; }}
+.stat .s {{ color: {MUTED}; font-size: .72rem; }}
+.ptitle {{ font-size: 1.0rem; font-weight: 700; white-space: nowrap; margin: 0; }}
+.pdesc {{ color: {MUTED}; font-size: .74rem; line-height: 1.35; margin: 0; }}
+.counter {{ font-family: Consolas, 'Courier New', monospace; font-size: .8rem; margin: 6px 0 2px 0; }}
+[data-testid="stHeading"] h3 {{ font-size: 1.0rem !important; font-weight: 700; padding: 0; }}
+
+/* ---- buttons ---- */
+button[data-testid="stBaseButton-primary"] {{ background: {RED_DK}; border: none; color: #fff; height: 36px; }}
+button[data-testid="stBaseButton-primary"]:hover {{ background: {RED}; }}
+button[data-testid="stBaseButton-secondary"] {{ background: {PANEL2}; border: none; color: {TEXT}; height: 36px; }}
+button[data-testid="stBaseButton-secondary"]:hover {{ background: {LINE}; }}
+
+/* ---- replay table (html, same colours as the desktop Treeview) ---- */
+.rt-wrap {{ height: 450px; overflow-y: auto; background: {PANEL}; border-radius: 8px; }}
+table.rt {{ width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .8rem; }}
+table.rt th {{ position: sticky; top: 0; background: {PANEL2}; color: {MUTED}; text-align: left;
+              padding: 6px 8px; font-weight: 700; }}
+table.rt th, table.rt td {{ border: none !important; }}
+table.rt tr {{ border: none !important; }}
+table.rt td {{ padding: 0 8px; height: 26px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+table.rt tr.attack td {{ color: #ff8197; }}
+table.rt tr.benign td {{ color: #65dfa0; }}
+
 .pred {{ font-size: 1.9rem; font-weight: 700; margin: 6px 0 10px 0; line-height: 1.2; }}
 .badge {{ padding: 3px 12px; border-radius: 6px; font-weight: 700; font-size: .95rem; }}
 .b-ok  {{ background: #142b20; color: #65dfa0; }}
 .b-att {{ background: #351a24; color: #ff8197; }}
-
-/* ---- desktop look: sidebar ---- */
-[data-testid="stSidebar"] {{ background: #101015; }}
-[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {{ display: none; }}
-.brand {{ font-size: 1.65rem; font-weight: 700; margin: 6px 0 0 6px; line-height: 1.1; }}
-.brand-sub {{ font-family: Consolas, 'Courier New', monospace; font-size: .68rem;
-             color: {MUTED}; letter-spacing: .04em; margin: 2px 0 22px 6px; }}
-[data-testid="stSidebar"] [role="radiogroup"] {{ gap: 4px; }}
-[data-testid="stSidebar"] [role="radiogroup"] label {{
-    padding: 9px 12px; border-radius: 8px; width: 100%; cursor: pointer; color: {MUTED}; }}
-[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child {{ display: none; }}
-[data-testid="stSidebar"] [role="radiogroup"] label:hover {{ background: {PANEL2}; }}
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
-    background: #321b26; color: #ff8ca3; }}
-[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p {{ color: #ff8ca3; }}
-
-/* ---- panels (cards) ---- */
-[data-testid="stVerticalBlockBorderWrapper"] {{
-    background: {PANEL}; border: 1px solid {LINE}; border-radius: 12px; }}
-
-/* ---- stat cards ---- */
-.stat {{ background: {PANEL}; border: 1px solid {LINE}; border-radius: 12px; padding: 12px 16px; }}
-.stat .t {{ color: {MUTED}; font-size: .8rem; }}
-.stat .v {{ font-family: Consolas, 'Courier New', monospace; font-size: 1.9rem; font-weight: 700; }}
-.stat .s {{ color: {MUTED}; font-size: .75rem; }}
-.page-title {{ font-size: 1.9rem; font-weight: 700; margin: 0; line-height: 1.6; }}
-.lvl-label {{ color: {MUTED}; text-align: right; padding-top: 10px; font-size: .9rem; }}
-
-/* ---- segmented control (classification level) ---- */
-[data-testid="stSegmentedControl"] button[aria-checked="true"],
-[data-testid="stSegmentedControl"] [data-testid="stBaseButton-segmented_controlActive"] {{
-    background: {RED_DK}; color: #fff; border-color: {RED_DK}; }}
-.block-container {{ padding-top: 2rem; }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -224,15 +262,19 @@ def _replay_body(level):
         replay_step(level, 1)
     rp = st.session_state["replay"]
     if rp["n"]:
-        st.code(f"Processed {rp['n']:,}   Attacks {rp['attacks']:,} "
-                f"({100 * rp['attacks'] / rp['n']:.1f}%)   Correct {100 * rp['correct'] / rp['n']:.1f}%",
-                language=None)
-        df = pd.DataFrame(rp["rows"])
-        styled = df.style.map(lambda v: f"color: {GREEN}" if v == "Benign" else (f"color: {RED}" if v == "Attack" else ""),
-                              subset=["Status"])
-        st.dataframe(styled, hide_index=True, width="stretch", height=380)
+        st.markdown(f'<div class="counter">Processed {rp["n"]:,} &nbsp; Attacks {rp["attacks"]:,} '
+                    f'({100 * rp["attacks"] / rp["n"]:.1f}%) &nbsp; Correct {100 * rp["correct"] / rp["n"]:.1f}%</div>',
+                    unsafe_allow_html=True)
     else:
-        st.code("Press Start to replay flows.", language=None)
+        st.markdown('<div class="counter">Press Start to replay flows.</div>', unsafe_allow_html=True)
+    cols = ["Time (sim.)", "Flow", "True", "Predicted", "Conf.", "Status"]
+    widths = [17, 11, 25, 25, 10, 12]
+    head = "".join(f'<th style="width:{w}%">{c}</th>' for c, w in zip(cols, widths))
+    body = "".join(
+        f'<tr class="{r["Status"].lower()}">' + "".join(f"<td>{r[c]}</td>" for c in cols) + "</tr>"
+        for r in rp["rows"])
+    st.markdown(f'<div class="rt-wrap"><table class="rt"><tr>{head}</tr>{body}</table></div>',
+                unsafe_allow_html=True)
 
 
 replay_live = st.fragment(run_every=0.5)(_replay_body)
@@ -258,11 +300,11 @@ def page_dashboard(level):
         stat_card("Attacks in sample", f"{att:,}", f"{100 * att / len(true):.1f}% of the sample", RED)
 
     left, right = st.columns(2)
-    with left, st.container(border=True):
-        st.subheader("Class distribution (test sample)")
+    with left, st.container(border=True, height=620):
+        st.markdown('<div class="ptitle">Class distribution (test sample)</div>', unsafe_allow_html=True)
         counts = np.bincount(true, minlength=len(classes))
         order = np.argsort(counts)
-        fig, ax = new_fig((6, 4.2 if len(classes) < 12 else 6))
+        fig, ax = new_fig((6.4, 5.6))
         ax.barh([short(classes[i], 24) for i in order], counts[order],
                 color=[GREEN if is_benign(classes[i]) else RED for i in order])
         ax.set_xscale("log")
@@ -270,16 +312,17 @@ def page_dashboard(level):
         ax.set_xlabel("flows (log scale)", color=MUTED, fontsize=8)
         ax.tick_params(axis="y", labelsize=8 if len(classes) < 12 else 6)
         show_fig(fig)
-    with right, st.container(border=True):
-        h1, h2, h3 = st.columns([5, 2, 2])
-        h1.subheader("Live replay (simulation)")
+    with right, st.container(border=True, height=620):
+        h1, h2, h3 = st.columns([5, 1.6, 1.4], vertical_alignment="center")
+        h1.markdown('<div class="ptitle">Live replay (simulation)</div>', unsafe_allow_html=True)
         running = st.session_state.get("auto", False)
         if h2.button("Pause" if running else "Start", type="primary", width="stretch"):
             st.session_state["auto"] = not running
             st.rerun()
         h3.button("Reset", on_click=reset_replay, args=(level,), width="stretch")
-        st.caption("Flows from the test sample are replayed one by one and classified by the model. "
-                   "The dataset has no timestamps or IP addresses, so this is a simulation.")
+        st.markdown('<div class="pdesc">Flows from the test sample are replayed one by one and classified '
+                    'by the model.<br>The dataset has no timestamps or IP addresses, so this is a simulation.</div>',
+                    unsafe_allow_html=True)
         (replay_live if st.session_state.get("auto", False) else replay_static)(level)
 
 
@@ -600,7 +643,7 @@ def main():
                     unsafe_allow_html=True)
         page = st.radio("Page", PAGES, label_visibility="collapsed")
 
-    t1, t2, t3 = st.columns([4, 2, 4], vertical_alignment="center")
+    t1, t2, t3 = st.columns([5, 2, 3.6], vertical_alignment="center")
     t1.markdown(f'<div class="page-title">{page}</div>', unsafe_allow_html=True)
     t2.markdown('<div class="lvl-label">Classification level:</div>', unsafe_allow_html=True)
     with t3:
